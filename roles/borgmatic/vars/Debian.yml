@@ -1,0 +1,8 @@
+---
+pkg_mgr_specific_os_packages_install:
+  - borgbackup
+  - python3-venv
+
+borgmatic_version: "2.2.0"
+borgmatic_venv: /opt/borgmatic
+borgmatic_executable_os: "{{ borgmatic_venv }}/bin/borgmatic"

@@ -1,0 +1,10 @@
+[Unit]
+Description=Run borgmatic backup on a schedule.
+
+[Timer]
+OnCalendar={{ borg_systemd_schedule }}
+Persistent=true
+Unit=borgmatic.service
+
+[Install]
+WantedBy=timers.target

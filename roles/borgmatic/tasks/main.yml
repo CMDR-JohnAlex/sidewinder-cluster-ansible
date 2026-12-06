@@ -1,0 +1,262 @@
+---
+# TODO:
+# - Install borgbackup if using apt.
+# - Install borg if on Arch Linux ([extra] repo).
+# - Install borgmatic if using apt or Arch Linux ([extra] repo).
+# - Ansible generate and copy over backup config
+# - Validate config using `sudo borgmatic config validate`
+# - Ansible stuff to create repository
+#   `sudo borgmatic repo-create --encryption repokey`
+# - Ansible stuff to create a single backup
+#   `sudo borgmatic create --verbosity 1 --list --stats`
+# - Ansible stuff to backup repo keys
+# - Ansible stuff to copy systemd files
+# - Ansible stuff to start systemd timer file
+# - Write the actual borgmatic config file.
+#       ||      ||
+#       || NEXT ||
+#       \/      \/
+# - Do other things that the borgmatic docs say.
+# - Be sure to include configs for ntfy and uptime kuma.
+
+- name: Load secure vars
+  include_vars: "../defaults/secure.yml"
+
+- name: Load OS-specific variables
+  ansible.builtin.include_vars: "{{ ansible_facts['os_family'] }}.yml"
+
+- include_tasks: "{{ ansible_facts['os_family'] }}-pre.yml"
+  when:
+    - ansible_facts['os_family'] == "Debian"
+
+- name: Install required packages
+  become: true
+  ansible.builtin.package:
+    name: "{{ common_install_packages + pkg_mgr_specific_os_packages_install }}"
+    state: present
+
+- name: Install borgmatic for Debian
+  become: true
+  ansible.builtin.pip:
+    name: "borgmatic=={{ borgmatic_version }}"
+    virtualenv: "{{ borgmatic_venv }}"
+    virtualenv_command: /usr/bin/python3 -m venv
+    state: present
+  when:
+    - ansible_facts['os_family'] == "Debian"
+
+- name: Verify installed borgmatic version
+  become: true
+  ansible.builtin.command:
+    argv:
+      - "{{ borgmatic_executable }}"
+      - --version
+  register: borgmatic_version_result
+  changed_when: false
+  when:
+    - ansible_facts['os_family'] == "Debian"
+
+- name: Show installed borgmatic version
+  ansible.builtin.debug:
+    var: borgmatic_version_result.stdout
+  when:
+    - ansible_facts['os_family'] == "Debian"
+
+- name: Verify required filesystems are mounted
+  become: true
+  ansible.builtin.command:
+    argv:
+      - mountpoint
+      - -q
+      - "{{ item }}"
+  loop: "{{ borg_required_mounts }}"
+  changed_when: false
+
+- name: Ensure Borg repository parent directories exist
+  become: true
+  ansible.builtin.file:
+    path: "{{ item | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+  loop: "{{ borg_repositories }}"
+  loop_control:
+    label: "{{ item | dirname }}"
+
+- name: Ensure borgmatic directory exists
+  become: true
+  ansible.builtin.file:
+    path: "{{ borgmatic_config_directory }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Render borgmatic config
+  become: true
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ borgmatic_config_file }}"
+    owner: root
+    group: root
+    mode: '0600'
+
+- name: Verify borgmatic config
+  become: true
+  ansible.builtin.command:
+    argv:
+      - "{{ borgmatic_executable }}"
+      - config
+      - validate
+  changed_when: false
+
+- name: Create Borg repository using borgmatic
+  become: true
+  ansible.builtin.command:
+    argv:
+      - "{{ borgmatic_executable }}"
+      - repo-create
+      - --encryption
+      - "{{ borg_repository_encryption }}"
+  register: borgmatic_create_result
+  failed_when: false
+
+- name: Show Borgmatic command output
+  ansible.builtin.debug:
+    msg: |
+      rc: {{ borgmatic_create_result.rc }}
+      stdout:
+      {{ borgmatic_create_result.stdout | default('') }}
+      stderr:
+      {{ borgmatic_create_result.stderr | default('') }}
+  when: >-
+    (borgmatic_debug | default(false) | bool)
+    or (borgmatic_create_result.rc != 0)
+
+- name: Fail if Borgmatic command failed
+  ansible.builtin.fail:
+    msg: "borgmatic create failed with exit code {{ borgmatic_create_result.rc }}"
+  when: borgmatic_create_result.rc != 0
+
+- name: Create a Borg backup using borgmatic
+  become: true
+  ansible.builtin.command:
+    argv:
+      - "{{ borgmatic_executable }}"
+      - create
+      - --verbosity
+      - "1"
+      - --list
+      - --stats
+  register: borgmatic_create_result
+  failed_when: false
+
+- name: Show Borgmatic command output
+  ansible.builtin.debug:
+    msg: |
+      rc: {{ borgmatic_create_result.rc }}
+      stdout:
+      {{ borgmatic_create_result.stdout | default('') }}
+      stderr:
+      {{ borgmatic_create_result.stderr | default('') }}
+  when: >-
+    (borgmatic_debug | default(false) | bool)
+    or (borgmatic_create_result.rc != 0)
+
+- name: Fail if Borgmatic command failed
+  ansible.builtin.fail:
+    msg: "borgmatic create failed with exit code {{ borgmatic_create_result.rc }}"
+  when: borgmatic_create_result.rc != 0
+
+- name: Ensure Borg key export directory exists
+  become: true
+  ansible.builtin.file:
+    path: "{{ borg_key_export_directory }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Export digital Borg keys
+  become: true
+  ansible.builtin.command:
+    argv:
+      - "{{ borgmatic_executable }}"
+      - key
+      - export
+      - --repository
+      - "{{ item }}"
+      - --path
+      - "{{ borg_key_export_directory }}/repo-{{ repo_index }}.key"
+    creates: "{{ borg_key_export_directory }}/repo-{{ repo_index }}.key"
+  loop: "{{ borg_repositories }}"
+  loop_control:
+    index_var: repo_index
+    label: "{{ item }}"
+
+- name: Export printable Borg keys
+  become: true
+  ansible.builtin.command:
+    argv:
+      - "{{ borgmatic_executable }}"
+      - key
+      - export
+      - --paper
+      - --repository
+      - "{{ item }}"
+      - --path
+      - "{{ borg_key_export_directory }}/repo-{{ repo_index }}.paper"
+    creates: "{{ borg_key_export_directory }}/repo-{{ repo_index }}.paper"
+  loop: "{{ borg_repositories }}"
+  loop_control:
+    index_var: repo_index
+    label: "{{ item }}"
+
+- name: Export digital Borg keys to local machine
+  become: true
+  ansible.builtin.fetch:
+    src: "{{ borg_key_export_directory }}/repo-{{ repo_index }}.key"
+    dest: "~/.borg_keys/repo-{{ repo_index }}.key"
+    flat: true
+  loop: "{{ borg_repositories }}"
+  loop_control:
+    index_var: repo_index
+    label: "{{ item }}"
+
+- name: Export printable Borg keys to local machine
+  become: true
+  ansible.builtin.fetch:
+    src: "{{ borg_key_export_directory }}/repo-{{ repo_index }}.paper"
+    dest: "~/.borg_keys/repo-{{ repo_index }}.paper"
+    flat: true
+  loop: "{{ borg_repositories }}"
+  loop_control:
+    index_var: repo_index
+    label: "{{ item }}"
+
+- name: Install borgmatic systemd service
+  become: true
+  ansible.builtin.template:
+    src: borgmatic.service.j2
+    dest: /etc/systemd/system/borgmatic.service
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install borgmatic systemd timer
+  become: true
+  ansible.builtin.template:
+    src: borgmatic.timer.j2
+    dest: /etc/systemd/system/borgmatic.timer
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Enable and start borgmatic timer
+  become: true
+  ansible.builtin.systemd_service:
+    name: borgmatic.timer
+    enabled: true
+    state: started
+    daemon_reload: true

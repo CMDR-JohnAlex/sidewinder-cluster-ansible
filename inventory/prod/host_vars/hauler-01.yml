@@ -1,3 +1,10 @@
 ---
 kubernetes_disable_swap: false
 containerd_install_cni_plugins: false
+
+# TODO: Node labels.
+# kubectl label node hauler-01 \
+#   hardware.sidewinder.lan/gpu=true \
+#   hardware.sidewinder.lan/gpu-model=geforce-gtx-745 \
+#   capability.sidewinder.lan/jellyfin-transcoding=true \
+#   --overwrite

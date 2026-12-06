@@ -13,3 +13,13 @@
   hosts: nfs
   roles:
     - role: nfs-server
+
+- name: Configure Backups
+  hosts: nfs
+  # roles:
+  #   - role: borgmatic
+  tasks:
+    - name: Configure backups
+      ansible.builtin.include_role:
+        name: borgmatic
+      when: borg_backup | default(false) | bool # For each host in the nfs hosts group, only run on that host if the backups are enabled.

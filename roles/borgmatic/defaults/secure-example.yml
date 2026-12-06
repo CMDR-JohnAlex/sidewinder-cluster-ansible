@@ -1,0 +1,4 @@
+---
+vault_borg_passphrase: "correct battery staple horse"
+vault_borg_ntfy_username: "admin"
+vault_borg_ntfy_access_token: "token"

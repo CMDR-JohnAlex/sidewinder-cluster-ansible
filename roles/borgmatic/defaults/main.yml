@@ -1,0 +1,31 @@
+---
+common_install_packages:
+  - borgmatic # apt and yay [extra]
+
+borgmatic_executable: "{{ borgmatic_executable_os | default('/usr/bin/borgmatic', true) }}"
+
+borgmatic_config_directory: /etc/borgmatic
+borgmatic_config_file: "{{ borgmatic_config_directory }}/config.yaml"
+
+borg_backup: false # Off by default, since we need to configure all the paths and such in host_vars.
+borg_repositories:
+  - "/mnt/<UUID>/backups/borg"
+borg_repository_encryption: repokey
+# borg_passphrase: "correct battery staple horse"
+borg_passphrase: "{{ vault_borg_passphrase }}"
+borg_key_export_directory: "/root/borg-key-backups"
+borg_compression: "zstd,3"
+borg_required_mounts:
+  - "/mnt/<UUID>"
+borg_backup_targets:
+  - "/mnt/<UUID>/sidewinder-nfs"
+borg_systemd_schedule: "*-*-* 03:00:00" # Every day at 3am
+
+borg_ntfy_topic: "borgmatic"
+borg_ntfy_url: "https://ntfy.sidewinder.lan"
+borg_ntfy_username: "{{ vault_borg_ntfy_username }}"
+borg_ntfy_password: "{{ vault_borg_ntfy_password }}"
+borg_ntfy_access_token: "{{ vault_borg_ntfy_access_token }}"
+borg_uptime_kuma_url: ""
+
+borgmatic_debug: false

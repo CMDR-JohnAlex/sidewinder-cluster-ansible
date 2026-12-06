@@ -1,4 +1,5 @@
 ---
+### NFS
 nfs_drives: # NOTE: To find UUID: `sudo lsblk -o NAME,LABEL,FSTYPE,UUID,MOUNTPOINT,FSUSED,FSAVAIL,FSUSE%,FSSIZE`
 
   # USB STICK
@@ -33,3 +34,26 @@ nfs_drives: # NOTE: To find UUID: `sudo lsblk -o NAME,LABEL,FSTYPE,UUID,MOUNTPOI
       - "192.168.0.11"
     filesystem_mount_options: "defaults,noatime,nodiratime,commit=60,nofail"
     export_options: "rw,async,no_subtree_check,no_root_squash,fsid=3"
+
+### Borgmatic
+borg_backup: true
+borg_repositories:
+  - "/mnt/7174939d-4158-40a9-88ee-b6acc4b71216/backups/borg"
+borg_repository_encryption: repokey
+borg_passphrase: "{{ vault_borg_passphrase }}"
+borg_key_export_directory: "/root/borg-key-backups"
+borg_compression: "zstd,3"
+borg_required_mounts:
+  - "/mnt/7174939d-4158-40a9-88ee-b6acc4b71216"
+  - "/mnt/e9642e46-dd2e-4900-be52-4eb23e67cbf5"
+borg_backup_targets:
+  - "/mnt/e9642e46-dd2e-4900-be52-4eb23e67cbf5/sidewinder-nfs"
+borg_systemd_schedule: "*-*-* 03:00:00" # Every day at 3am
+
+borg_ntfy_topic: "borgmatic"
+borg_ntfy_url: "http://ntfy.sidewinder.lan"
+borg_ntfy_username: "{{ vault_borg_ntfy_username }}"
+borg_ntfy_password: "{{ vault_borg_ntfy_password }}"
+borg_ntfy_access_token: "{{ vault_borg_ntfy_access_token }}"
+
+borgmatic_debug: true
