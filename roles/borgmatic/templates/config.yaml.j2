@@ -204,7 +204,7 @@ ntfy:
 
     start:
         # The title of the message.
-        title: ⏳ {backup_host} · backup started
+        title: "⏳ {backup_host} · backup started"
 
         # The message body to publish.
         message: Borgmatic has started a backup run.
@@ -217,7 +217,7 @@ ntfy:
 
     finish:
         # The title of the message.
-        title: {backup_host} · backup finished
+        title: "{backup_host} · backup finished"
 
         # The message body to publish.
         message: Borgmatic completed successfully.
@@ -230,7 +230,7 @@ ntfy:
 
     fail:
         # The title of the message.
-        title: {backup_host} · backup failed
+        title: "{backup_host} · backup failed"
 
         # The message body to publish.
         message: Borgmatic reported a failure. Check its logs for the failing action and error.
