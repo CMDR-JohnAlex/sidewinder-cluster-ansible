@@ -217,7 +217,7 @@ ntfy:
 
     finish:
         # The title of the message.
-        title: ✅ {backup_host} · backup finished
+        title: {backup_host} · backup finished
 
         # The message body to publish.
         message: Borgmatic completed successfully.
@@ -226,11 +226,11 @@ ntfy:
         priority: min
 
         # Tags to attach to the message.
-        tags: borgmatic,+1,white_check_mark
+        tags: borgmatic,white_check_mark
 
     fail:
         # The title of the message.
-        title: 🚨 {backup_host} · backup failed
+        title: {backup_host} · backup failed
 
         # The message body to publish.
         message: Borgmatic reported a failure. Check its logs for the failing action and error.
@@ -239,7 +239,7 @@ ntfy:
         priority: max # max,high,default,low,min
 
         # Tags to attach to the message.
-        tags: borgmatic,-1,rotating_light
+        tags: borgmatic,rotating_light
 
     # List of one or more monitoring states to ping for: "start",
     # "finish", and/or "fail". Defaults to pinging for failure

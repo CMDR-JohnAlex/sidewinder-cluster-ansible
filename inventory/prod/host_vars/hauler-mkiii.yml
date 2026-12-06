@@ -38,16 +38,18 @@ nfs_drives: # NOTE: To find UUID: `sudo lsblk -o NAME,LABEL,FSTYPE,UUID,MOUNTPOI
 ### Borgmatic
 borg_backup: true
 borg_repositories:
-  - "/mnt/7174939d-4158-40a9-88ee-b6acc4b71216/backups/borg"
+  - "/mnt/7174939d-4158-40a9-88ee-b6acc4b71216/backups/borg" # HARD DRIVE 2
 borg_repository_encryption: repokey
 borg_passphrase: "{{ vault_borg_passphrase }}"
 borg_key_export_directory: "/root/borg-key-backups"
 borg_compression: "zstd,3"
 borg_required_mounts:
-  - "/mnt/7174939d-4158-40a9-88ee-b6acc4b71216"
-  - "/mnt/e9642e46-dd2e-4900-be52-4eb23e67cbf5"
+  - "/mnt/7174939d-4158-40a9-88ee-b6acc4b71216" # HARD DRIVE 2
+  - "/mnt/e9642e46-dd2e-4900-be52-4eb23e67cbf5" # HARD DRIVE 1
+  - "/mnt/nfs/8dafdf36-cb0f-4102-a05e-d69ea5954303/" # USB STICK
 borg_backup_targets:
-  - "/mnt/e9642e46-dd2e-4900-be52-4eb23e67cbf5/sidewinder-nfs"
+  - "/mnt/e9642e46-dd2e-4900-be52-4eb23e67cbf5/sidewinder-nfs" # HARD DRIVE 1
+  - "/mnt/8dafdf36-cb0f-4102-a05e-d69ea5954303/sidewinder-nfs" # USB STICK
 borg_systemd_schedule: "*-*-* 03:00:00" # Every day at 3am
 
 borg_ntfy_topic: "borgmatic"
@@ -56,4 +58,4 @@ borg_ntfy_username: "{{ vault_borg_ntfy_username }}"
 borg_ntfy_password: "{{ vault_borg_ntfy_password }}"
 borg_ntfy_access_token: "{{ vault_borg_ntfy_access_token }}"
 
-borgmatic_debug: true
+borgmatic_debug: false
